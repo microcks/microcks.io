@@ -14,12 +14,14 @@ export const hero = {
 export const adopters = {
   title: 'Microcks rule them all! <br/> See how our [Adopters](https://github.com/microcks/.github/blob/main/ADOPTERS.md) benefit from it.',
   logos: [
-    ['bitso', 'Bitso'], ['bnp-paribas', 'BNP Paribas'], ['deloitte', 'Deloitte'], ['bancopan', 'Banco Pan'],
-    ['amway', 'Amway'], ['jb-hunt', 'J.B. Hunt'], ['michelin', 'Michelin'], ['nordic-semiconductor', 'Nordic Semiconductor'],
-    ['la-poste-groupe', 'La Poste Groupe'], ['opt-nc', 'OPT-NC'], ['traefiklabs', 'Traefik Labs'], ['bump', 'Bump'],
-    ['sesam-vitale', 'Sesam Vitale'], ['catena-clearing', 'Catena Clearing'], ['societe-generale', 'Société Générale'],
-    ['akwatype', 'Akwatype'], ['assurance-maladie', 'Assurance Maladie'], ['onem', 'ONEM'], ['codecentric', 'codecentric'],
-    ['api-quality', 'API Quality'], ['inetum', 'Inetum'],
+    ['michelin', 'Michelin'], ['bnp-paribas', 'BNP Paribas'], ['amadeus', 'Amadeus'], ['axa-france', 'AXA France'],
+    ['societe-generale', 'Société Générale'], ['deloitte', 'Deloitte'], ['gsma', 'GSMA'], ['amway', 'Amway'],
+    ['jb-hunt', 'J.B. Hunt'], ['la-poste-groupe', 'La Poste Groupe'], ['getyourguide', 'GetYourGuide'],
+    ['bnpp-pf', 'BNP Paribas Personal Finance'], ['kiabi', 'Kiabi'], ['nordic-semiconductor', 'Nordic Semiconductor'],
+    ['bitso', 'Bitso'], ['bancopan', 'Banco Pan'], ['assurance-maladie', 'Assurance Maladie'], ['inetum', 'Inetum'],
+    ['transfergo', 'TransferGo'], ['xm', 'XM'], ['bitmarck', 'BITMARCK'], ['traefiklabs', 'Traefik Labs'],
+    ['asyncapi', 'AsyncAPI'], ['sesam-vitale', 'Sesam Vitale'], ['onem', 'ONEM'], ['opt-nc', 'OPT-NC'],
+    ['codecentric', 'codecentric'], ['bump', 'Bump'], ['catena-clearing', 'Catena Clearing'], ['api-quality', 'API Quality'],
   ].map(([file, name]) => ({src: `/images/adopters/${file}.png`, name})),
 };
 
