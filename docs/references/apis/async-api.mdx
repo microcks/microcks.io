@@ -5,7 +5,7 @@ title: Microcks' AsyncAPI
 sidebar_position: 2
 last_update:
   date: '2024-11-13'
-description: "Microcks' Events API to subscribe to the changes and test results it publishes."
+description: "Microcks' Events API to subscribe to the Service changes it publishes."
 ---
 import ApiSpec from '@site/src/components/ApiSpec';
 
@@ -15,5 +15,18 @@ As a tool focused on APIs and Events, Microcks also offers its own Events API th
 The AsyncAPI Web Component below allows you to browse and discover the various API events.
 
 Previous releases of the API definitions can be found in the [GitHub repository](https://github.com/microcks/microcks/tree/master/api).
+
+## Events at a glance
+
+Microcks publishes a `ServiceChangeEvent` on the `service-changes` channel each time a Service is created, updated or deleted in its repository:
+
+| Field | Description |
+|---|---|
+| `serviceId` | Identifier of the Service that changed. |
+| `serviceView` | The Service with its operations and request/response message pairs. |
+| `changeType` | `CREATED`, `UPDATED` or `DELETED`. |
+| `timestamp` | Time of the change. |
+
+Consume these events via WebSocket, or from the `microcks-services-updates` Kafka topic when Microcks is deployed with Kafka. Use them to keep a catalog, a portal or a cache in sync with Microcks without polling its REST API.
 
 <ApiSpec kind="asyncapi" url="https://raw.githubusercontent.com/microcks/microcks/master/api/microcks-asyncapi-v1.10.yaml" />
