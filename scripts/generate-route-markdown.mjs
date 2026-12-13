@@ -3,10 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import {loadRedirects, resolveLinks} from './redirects.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'build');
 const SITE = 'https://microcks.io';
+const REDIRECTS = loadRedirects();
 
 function walk(dir, fn) {
   for (const e of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -40,6 +42,7 @@ function clean(body, route) {
     .replace(/!\[[^\]]*\]\(/g, '![](')
     .replace(/(<img\s[^>]*?src=")\/(?!\/)/g, `$1${SITE}/`)
     .replace(/\]\(\/(?!\/)/g, `](${SITE}/`)
+    .replace(/[\s\S]*/, md => resolveLinks(md, REDIRECTS))
     .trim();
 }
 
@@ -51,9 +54,39 @@ function emit(route, data, body) {
 }
 
 let count = 0;
+// The landing page is a React page: build its twin from the same data (src/data/home.js) so the
+// Markdown keeps parity with the HTML. home.js is ESM in a CommonJS package, so import it as a data: URL.
+const home = await import(`data:text/javascript,${encodeURIComponent(fs.readFileSync(path.join(ROOT, 'src', 'data', 'home.js'), 'utf8'))}`);
+const inline = md => md.replace(/<br\s*\/?>/gi, ' ').replace(/ {2,}/g, ' ').trim();
+const logoNames = logos => logos.map(l => l.name).join(', ');
 emit('/', {title: 'Microcks'}, `Microcks is an open source, cloud native tool for API mocking and testing (OpenAPI, AsyncAPI, gRPC, GraphQL, SOAP), a CNCF incubating project.
 
-Microcks is a Cloud Native Computing Foundation (CNCF) incubating project that leverages API standards to provide a uniform, multi-protocol approach to mocking and testing APIs across your API and microservices lifecycle.
+## ${inline(home.hero.title)}
+
+${inline(home.hero.content)}
+
+- [Get Started](${home.hero.getStartedLink})
+- [${home.hero.releaseLabel}](${home.hero.releaseLink})
+
+## ${inline(home.adopters.title)}
+
+${logoNames(home.adopters.logos)}
+
+${home.services.map(s => `## ${s.title}\n\n${inline(s.content)}\n\n[${s.label}](${s.link})`).join('\n\n')}
+
+## ${home.sponsors.title}
+
+${inline(home.sponsors.content)}
+
+${logoNames(home.sponsors.logos)}
+
+[Donate to our Collective](https://opencollective.com/microcks)
+
+## ${home.supporters.title}
+
+${inline(home.supporters.content)}
+
+${logoNames(home.supporters.logos)}
 
 ## What you can do with Microcks
 
@@ -111,4 +144,9 @@ emit('/community', {title: 'Microcks Community'}, `Microcks is a CNCF incubating
 - [GitHub](https://github.com/microcks/microcks)
 - [Community page](/community/)
 - [Documentation](/documentation/)`);
+// llms.txt and llms-full.txt come from docusaurus-plugin-llms: resolve their redirected links too.
+for (const f of ['llms.txt', 'llms-full.txt']) {
+  const p = path.join(OUT, f);
+  if (fs.existsSync(p)) fs.writeFileSync(p, resolveLinks(fs.readFileSync(p, 'utf8'), REDIRECTS));
+}
 console.log(`Generated ${count} markdown routes in build/`);

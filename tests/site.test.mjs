@@ -35,3 +35,15 @@ test('Discord invite is only defined in static/_redirects', () => {
   ['src', 'docs', 'blog'].forEach(d => walk(path.join(ROOT, d)));
   assert.deepEqual(offenders, [], 'link to https://microcks.io/discord-invite instead');
 });
+
+test('machine-readable links to redirected paths resolve to the final target', async () => {
+  const {loadRedirects, resolveLinks, resolveUrl} = await import('../scripts/redirects.mjs');
+  const rules = loadRedirects();
+  assert.match(resolveUrl('https://microcks.io/discord-invite/', rules), /^https:\/\/discord\.gg\//);
+  assert.match(resolveUrl('https://microcks.io/discord-invite', rules), /^https:\/\/discord\.gg\//);
+  assert.equal(resolveUrl('https://microcks.io/author/yacine-kheddache/', rules), 'https://microcks.io/blog/authors/yacine-kheddache/');
+  assert.equal(resolveUrl('https://microcks.io/docs/guides/x/#a', rules), 'https://microcks.io/documentation/guides/x/#a');
+  assert.equal(resolveUrl('https://microcks.io/openapi.yaml', rules), 'https://microcks.io/openapi.yaml', '200 rewrites are kept');
+  assert.equal(resolveUrl('https://microcks.io/blog/', rules), 'https://microcks.io/blog/');
+  assert.equal(resolveLinks('[Discord chat](https://microcks.io/discord-invite/) and [blog](https://microcks.io/blog/)', rules).includes('](https://microcks.io/discord-invite'), false);
+});
