@@ -9,6 +9,9 @@ permissions:
   contents: read
   issues: write
 
+env:
+  ISSUE_SEARCH: 'agentdocsspec.com score dropped in:title'
+
 jobs:
   check:
     runs-on: ubuntu-26.04
@@ -46,10 +49,65 @@ jobs:
             echo "### Failing / warning checks"
             jq -r '.results[] | select(.status == "fail" or .status == "warn") | "- **\(.id)** (\(.category), \(.status)): \(.message)"' afdocs-result.json
             echo
+            # Per-check details: the pages or links that failed, so a real
+            # problem can be told apart from a transient fetch error.
+            # - details.broken[]: broken llms.txt links (strings or objects)
+            # - details.pageResults[]: per-page results; a page is listed when
+            #   its status is fail/warn, the llms.txt directive is not found,
+            #   or it uses a cross-host or JavaScript redirect.
+            echo "### Failing pages and links"
+            jq -r '
+              def page_line:
+                "- " + (.url // tojson)
+                + (if (.status | type) == "string" then " → \(.status)" else "" end)
+                + (if .found == false then " → llms.txt directive not found" else "" end)
+                + (if .classification then " → \(.classification)" else "" end)
+                + (if .missingPercent then ", \(.missingPercent)% missing" else "" end)
+                + (if (.sampleDiffs // []) | length > 0 then " (e.g. \(.sampleDiffs[0:3] | map(sub("^- "; "")) | join("; ")))" else "" end)
+                + (if .contentStartPercent then ", content starts at \(.contentStartPercent)%" else "" end);
+              def broken_line:
+                "- " + (if type == "string" then .
+                        else (.url // .link // .href // tojson)
+                             + (if .status then " → HTTP \(.status)"
+                                elif .error then " → \(.error)"
+                                else "" end)
+                        end);
+              .results[]
+              | select(.status == "fail" or .status == "warn")
+              | select(.details != null)
+              | "#### \(.id)",
+                (if (.details.fetchErrors // null) != null
+                   then "Fetch errors: \(.details.fetchErrors), rate-limited: \(.details.rateLimited // 0)"
+                   else empty end),
+                ((.details.broken // [])[] | broken_line),
+                ((.details.pageResults // [])[]
+                  | select(((.status | type) == "string" and (.status == "fail" or .status == "warn"))
+                           or .found == false
+                           or (.classification // "" | test("cross-host|js")))
+                  | page_line),
+                ""
+            ' afdocs-result.json
+            echo
+            echo "Full JSON result: run artifact \`afdocs-result\` on ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
             echo "Re-run locally: \`npx afdocs check https://microcks.io --format scorecard\`"
           } > afdocs-body.md
 
-      - name: Open issue on regression
+          # Show the same report on the run page.
+          cat afdocs-body.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload afdocs result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: afdocs-result
+          path: |
+            afdocs-result.json
+            afdocs-body.md
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Open or update issue on regression
         if: steps.afdocs.outputs.regression == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,9 +115,11 @@ jobs:
           GRADE: ${{ steps.afdocs.outputs.grade }}
         run: |
           # Dedupe on the title text: only one open regression issue at a time.
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "agentdocsspec.com score dropped in:title" --state open --json number --jq 'length')
-          if [ "$existing" -gt 0 ]; then
-            echo "An open agentdocsspec.com regression issue already exists, skipping."
+          # If one is already open, add this run's results to it instead of skipping.
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "$ISSUE_SEARCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Regression issue #$existing already open, adding this run's results."
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file afdocs-body.md
             exit 0
           fi
 
@@ -67,3 +127,14 @@ jobs:
             --title "agentdocsspec.com score dropped to ${SCORE}/100 (${GRADE})" \
             --label "report" --label "automated issue" \
             --body-file afdocs-body.md
+
+      - name: Close issue on recovery
+        if: steps.afdocs.outputs.regression == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --search "$ISSUE_SEARCH" --state open --json number --jq '.[].number'); do
+            echo "Score back to 100/100, closing #$n."
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --reason completed \
+              --comment "Score is back to 100/100 in ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Closing automatically."
+          done
