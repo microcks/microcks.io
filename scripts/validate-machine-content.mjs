@@ -1,6 +1,7 @@
 // Post-build check of the machine-readable outputs (llms.txt, llms-full.txt, route Markdown twins).
 import fs from 'node:fs';
 import path from 'node:path';
+import {loadRedirects, resolveUrl} from './redirects.mjs';
 
 const BUILD = path.resolve(import.meta.dirname, '..', 'build');
 const ORIGIN = 'https://microcks.io';
@@ -54,6 +55,16 @@ for (const f of walkMd(BUILD)) {
   if (!/^# .*\n\n> For AI agents:/.test(md)) errors.push(`${rel}: missing AI-agent directive after H1`);
   const body = md.replace(/^(```|~~~)[\s\S]*?^\1/gm, '');
   if (/!?\[[^\]]*\]\((?![a-z][a-z0-9+.-]*:|#|<)[^)]/i.test(body)) errors.push(`${rel}: non-absolute link`);
+}
+
+// Agents sample llms.txt / llms-full.txt links as pages: none may point at a 301/302 redirect.
+const redirectRules = loadRedirects();
+for (const f of ['llms.txt', 'llms-full.txt']) {
+  const p = path.join(BUILD, f);
+  if (!fs.existsSync(p)) continue;
+  const hits = new Set([...fs.readFileSync(p, 'utf8').matchAll(/\]\((https:\/\/microcks\.io\/[^)\s]*)/g)]
+    .map(m => m[1]).filter(u => resolveUrl(u, redirectRules) !== u));
+  for (const u of hits) errors.push(`${f} links to a redirect: ${u}`);
 }
 
 if (errors.length) {
