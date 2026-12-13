@@ -722,6 +722,7 @@ main h2 a:not(.button),
 .theme-doc-markdown [class*='cardContainer'] { height: 100%; }
 .mk-card-tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .75rem; }
 .mk-card-tag { font-size: .75rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; background: var(--ifm-color-primary-lightest); color: #0b3a5c; }
+.mk-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: pre; border: 0; }
 .mk-card-children { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .9rem; color: var(--ifm-color-emphasis-700); }
 
 /* Agent directive: visually hidden but kept in the DOM so it survives HTML-to-Markdown conversion */

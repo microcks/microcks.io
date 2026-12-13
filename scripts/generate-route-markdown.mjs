@@ -111,12 +111,28 @@ walk(path.join(ROOT, 'docs'), p => {
   const route = rel === 'index' ? '/documentation' : `/documentation/${rel.replace(/\/index$/, '')}`;
   docs.push({route, data, content});
 });
-// <DocCardList /> renders the children of a category page: list them explicitly in the Markdown twin
-const childList = route => docs
+// <DocCardList /> renders the children of a category page: list them explicitly in the Markdown twin,
+// with what each card shows (see src/theme/DocCard): icon (same code points as Docusaurus: 🗃 / 📄️),
+// label, description, the first sub-pages of a sub-category and the page tags.
+const MAX_CARD_CHILDREN = 6;
+const children = route => docs
   .filter(d => d.route.startsWith(`${route}/`) && !d.route.slice(route.length + 1).includes('/'))
-  .sort((a, b) => (a.data.sidebar_position ?? 1e9) - (b.data.sidebar_position ?? 1e9) || a.route.localeCompare(b.route))
-  .map(d => `### [📄️${d.data.title || d.route.split('/').pop()}](${d.route}/)${d.data.description ? `\n\n${d.data.description}` : ''}`)
-  .join('\n\n');
+  .sort((a, b) => (a.data.sidebar_position ?? 1e9) - (b.data.sidebar_position ?? 1e9) || a.route.localeCompare(b.route));
+const label = d => d.data.sidebar_label || d.data.title || d.route.split('/').pop();
+const card = d => {
+  const sub = children(d.route);
+  const parts = [`### [${sub.length ? '🗃' : '📄️'}${label(d)}](${d.route}/)`];
+  if (d.data.description) parts.push(d.data.description);
+  if (sub.length) {
+    const items = sub.slice(0, MAX_CARD_CHILDREN).map(c => `- ${label(c)}`);
+    if (sub.length > MAX_CARD_CHILDREN) items.push(`- + ${sub.length - MAX_CARD_CHILDREN} more…`);
+    parts.push(items.join('\n'));
+  }
+  const tags = d.data.sidebar_custom_props?.tags ?? [];
+  if (tags.length) parts.push(`Tags: ${tags.join(', ')}`);
+  return parts.join('\n\n');
+};
+const childList = route => children(route).map(card).join('\n\n');
 for (const {route, data, content} of docs) {
   emit(route, data, content.replace(/<DocCardList\s*\/>/g, () => childList(route)));
   count++;

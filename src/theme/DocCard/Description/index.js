@@ -22,10 +22,13 @@ export default function DescriptionWrapper(props) {
       )}
       {tags.length > 0 && (
         <div className="mk-card-tags">
-          {tags.map((t) => (
-            <span key={t} className="mk-card-tag">
-              {t}
-            </span>
+          {/* Visually hidden ", " between tags: keeps them as a readable list for screen readers,
+              agents and HTML-to-Markdown parity ("Kafka, Avro" instead of "KafkaAvro"). */}
+          {tags.map((t, i) => (
+            <React.Fragment key={t}>
+              {i > 0 && <span className="mk-visually-hidden">, </span>}
+              <span className="mk-card-tag">{t}</span>
+            </React.Fragment>
           ))}
         </div>
       )}
