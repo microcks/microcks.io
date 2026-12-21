@@ -32,7 +32,7 @@ From [cloudevents.io](http://cloudevents.io/):
 
 > CloudEvents is a specification for describing event data in common formats to provide interoperability across services, platforms, and systems.
 
-CloudEvents purpose is to establish a common format for event data description and they are part of the [CNCF's Serverless Working Group](https://github.com/cncf/wg-serverless). A lot of integrations already exist within [Knative Eventing](https://knative.dev/docs/eventing/), [Trigger Mesh](https://www.triggermesh.com/) or [Azure Event Grid](https://azure.microsoft.com/en-us/products/event-grid/) ; allowing a true cross-vendor platform interoperability.
+CloudEvents purpose is to establish a common format for event data description and they are part of the [CNCF's Serverless Working Group](https://github.com/cncf/wg-serverless). A lot of integrations already exist within [Knative Eventing](https://knative.dev/docs/eventing/), [TriggerMesh](https://github.com/triggermesh/triggermesh) or [Azure Event Grid](https://azure.microsoft.com/en-us/products/event-grid/) ; allowing a true cross-vendor platform interoperability.
 
 **The CloudEvents specification is focused on the events** and defines a **common envelope** (set of attributes) for your application event. See this example from their repo:
 
